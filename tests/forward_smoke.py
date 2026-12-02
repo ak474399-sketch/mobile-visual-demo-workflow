@@ -50,6 +50,16 @@ def main():
         excluded = item("X01");excluded.update(in_scope=False, exclusion_reason="visual demo only")
         state["inventory"]["system_carriers"] = [excluded]
         state_path.write_text(json.dumps(state))
+        run("check_project.py", state_path, "--root", project, "--inputs", expect=1)
+        state["project"]["git"]["decision"] = "none"
+        state["scope"]["interface_languages"] = ["en"]
+        state["inputs"].update(spec_zip={"path": str(source), "sha256": sha256(source)},
+            reference_screenshots=[{"path": "icon.png", "sha256": sha256(image), "role": "synthetic layout fixture"}],
+            purpose="Synthetic test", delivery_goal="visual_demo", first_release_scope=["home"],
+            visual_direction={"preserve": "layout", "change": "colors"},
+            review_plan={"cadence": "module", "simulator": "planned", "real_device": "unavailable; pending"})
+        state_path.write_text(json.dumps(state))
+        run("check_project.py", state_path, "--root", project, "--inputs")
         inspected = json.loads(run("inspect_assets.py", "--root", project, "--manifest", state_path))
         assert inspected["ok"]
         run("check_project.py", state_path, "--root", project)

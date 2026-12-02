@@ -19,6 +19,7 @@ from scan_zip import scan
 from inspect_assets import inspect_png, inspect_asset, paeth
 from report_progress import progress
 from check_project import check
+from input_checks import check_inputs
 
 
 def chunk(kind, data):
@@ -82,6 +83,57 @@ class WorkflowTests(unittest.TestCase):
             "user_quote": "合成测试确认，仅用于单元测试", "at": "2000-01-01", "gates": ["scope"],
             "artifacts": [{"id": artifact["id"], "sha256": artifact["sha256"]}]})
         state["stages"]["scope"].update(status="approved", approval_id="scope-ok")
+
+    def fill_inputs(self, state):
+        png(self.root / "reference.png", 1, 1, [20, 80, 200, 255])
+        with zipfile.ZipFile(self.root / "spec.zip", "w") as archive:
+            archive.writestr("spec.md", "Synthetic specification only")
+            archive.write(self.root / "reference.png", "reference.png")
+        state["project"].update(name="Synthetic demo", platform="android")
+        state["project"]["git"]["decision"] = "none"
+        state["scope"]["interface_languages"] = ["en"]
+        state["inputs"] = {"spec_zip": {"path": "spec.zip", "sha256": sha256(self.root / "spec.zip")},
+            "reference_screenshots": [{"path": "reference.png", "sha256": sha256(self.root / "reference.png"), "role": "layout reference"}],
+            "purpose": "Synthetic visual demo", "delivery_goal": "visual_demo", "first_release_scope": ["home"],
+            "visual_direction": {"preserve": "hierarchy", "change": "palette"},
+            "review_plan": {"cadence": "per module", "simulator": "planned", "real_device": "not available; pending device"},
+            "project_root": "."}
+
+    def test_strict_inputs_block_missing_zip_or_screenshot(self):
+        state = base_state(); self.fill_inputs(state)
+        self.assertEqual([], check_inputs(state, self.root))
+        state["inputs"]["reference_screenshots"] = []
+        self.assertFalse(check(state, self.root, inputs=True)["ok"])
+        self.fill_inputs(state); (self.root / "spec.zip").unlink()
+        self.assertFalse(check(state, self.root, inputs=True)["ok"])
+
+    def test_inputs_reject_placeholders_and_changed_files(self):
+        state = base_state(); self.fill_inputs(state)
+        state["project"]["name"] = "待确认"
+        self.assertTrue(check_inputs(state, self.root))
+        state["project"]["name"] = "Synthetic"
+        state["scope"]["interface_languages"] = ["unknown"]
+        self.assertTrue(check_inputs(state, self.root))
+        self.fill_inputs(state); (self.root / "reference.png").write_bytes(b"changed")
+        self.assertTrue(check_inputs(state, self.root))
+
+    def test_archived_reference_and_unavailable_device_plan_are_valid_inputs(self):
+        state = base_state(); self.fill_inputs(state)
+        ref = state["inputs"]["reference_screenshots"][0]
+        ref.pop("path"); ref.update(archive="spec.zip", member="reference.png")
+        (self.root / "reference.png").unlink()
+        self.assertEqual([], check_inputs(state, self.root))
+        self.assertTrue(check(state, self.root, inputs=True)["ok"])
+        self.assertEqual([], state["builds"])
+
+    def test_input_gate_applies_before_generation_but_allows_intake(self):
+        state = base_state()
+        self.assertTrue(check(state, self.root)["ok"])
+        state["stages"]["representative"]["status"] = "in_progress"
+        self.assertFalse(check(state, self.root)["ok"])
+        state["stages"]["representative"]["status"] = "not_started"
+        self.assertTrue(check(state, self.root)["ok"])
+        self.assertFalse(check(state, self.root, stage="assets")["ok"])
 
     def test_init_creates_only_documents_and_refuses_overwrite(self):
         result = initialize(self.root, "Synthetic demo")
@@ -216,7 +268,7 @@ class WorkflowTests(unittest.TestCase):
 
     def test_delivery_identity_installation_and_hash_guards(self):
         initialize(self.root, "Metadata test")
-        state = base_state();self.confirm_scope(state)
+        state = base_state();self.confirm_scope(state);self.fill_inputs(state)
         artifact = self.artifact(state, "package", "candidate.bin", b"synthetic, not an actual APK")
         state["project"]["test_application_id"] = "dev.example.test"
         state["latest_build_id"] = "b1"

@@ -1,0 +1,54 @@
+{
+  "checked_at": "2026-12-02",
+  "verification": "GitHub public repository metadata; selected paths checked; local file equality not asserted",
+  "items": [
+    {
+      "name": "mobile-visual-demo-workflow",
+      "github": "https://github.com/ak474399-sketch/mobile-visual-demo-workflow",
+      "skill_path": "SKILL.md",
+      "use": "always",
+      "public": true,
+      "local_matches_remote": "not_byte_compared"
+    },
+    {
+      "name": "flutter-app-development-workflow",
+      "github": "https://github.com/ak474399-sketch/flutter-app-development-workflow",
+      "skill_path": "skills/flutter-app-development-workflow",
+      "use": "when_flutter",
+      "public": true,
+      "local_matches_remote": "not_byte_compared"
+    },
+    {
+      "name": "ui-ux-pro-max",
+      "github": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
+      "skill_path": ".claude/skills/ui-ux-pro-max/SKILL.md",
+      "use": "default_design_helper",
+      "public": true,
+      "local_matches_remote": "not_byte_compared"
+    },
+    {
+      "name": "imagegen",
+      "github": "https://github.com/openai/skills",
+      "skill_path": "skills/.system/imagegen/SKILL.md",
+      "use": "when_bitmap_generation",
+      "public": true,
+      "local_matches_remote": "not_byte_compared"
+    },
+    {
+      "name": "design-dna",
+      "github": "https://github.com/zanwei/design-dna",
+      "skill_path": "SKILL.md",
+      "use": "when_style_extraction",
+      "public": true,
+      "local_matches_remote": "not_byte_compared"
+    },
+    {
+      "name": "impeccable",
+      "github": "https://github.com/pbakaus/impeccable",
+      "skill_path": null,
+      "use": "when_ui_refinement",
+      "public": true,
+      "local_matches_remote": "not_byte_compared"
+    }
+  ]
+}

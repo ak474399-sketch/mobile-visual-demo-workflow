@@ -1,4 +1,4 @@
 interface:
   display_name: "移动 App 视觉 Demo 保姆流程"
   short_description: "从规格和截图到页面、高清图标、独立动画与可安装 Demo，逐阶段引导小白验收"
-  default_prompt: "使用 $mobile-visual-demo-workflow，根据我提供的 zip 或截图，逐步制作可安装的移动 App 视觉 Demo，先核对范围并引导我验收。"
+  default_prompt: "使用 $mobile-visual-demo-workflow，根据我提供的 规格 zip 和截图参考，逐步制作可安装的移动 App 视觉 Demo，缺必填项先补齐，再按六模块和分步审核执行。"

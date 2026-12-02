@@ -4,11 +4,12 @@ import argparse
 from pathlib import Path
 from common import CheckError, inside, output, read_json, sha256
 from report_progress import CATEGORIES, progress
+from input_checks import check_inputs
 
 STATES = {"not_started", "in_progress", "ready_for_review", "complete", "approved", "waived", "blocked", "not_applicable"}
 
 
-def check(state, root, stage=None, delivery=False, require_complete=False):
+def check(state, root, stage=None, delivery=False, require_complete=False, inputs=False):
     errors, warnings = [], []
     def fail(message):
         errors.append(message)
@@ -16,6 +17,13 @@ def check(state, root, stage=None, delivery=False, require_complete=False):
         fail("schema_version必须为1")
     if state.get("scope", {}).get("mode") != "visual_demo":
         fail("本skill校验范围仅为visual_demo；真实功能需另行明确实施范围")
+    input_errors = check_inputs(state, root)
+    active = any(key != "scope" and row.get("status") not in ["not_started", "not_applicable", "blocked"]
+                 for key, row in state.get("stages", {}).items())
+    if inputs or delivery or require_complete or active or (stage and stage != "scope"):
+        errors.extend(input_errors)
+    elif input_errors:
+        warnings.append("必填输入未齐；仅可盘点补材料，不能开始设计/生成/实现。运行 --inputs 查看缺项")
     artifacts = {}
     for row in state.get("artifacts", []):
         key = row.get("id")
@@ -189,13 +197,14 @@ def main():
     parser.add_argument("project")
     parser.add_argument("--root")
     parser.add_argument("--stage")
+    parser.add_argument("--inputs", action="store_true", help="严格检查开工必填输入")
     parser.add_argument("--delivery", action="store_true")
     parser.add_argument("--require-complete", action="store_true")
     parser.add_argument("--output")
     args = parser.parse_args()
     root = args.root or Path(args.project).resolve().parent.parent
     try:
-        data = check(read_json(args.project), root, args.stage, args.delivery, args.require_complete)
+        data = check(read_json(args.project), root, args.stage, args.delivery, args.require_complete, args.inputs)
         output(data, args.output)
         raise SystemExit(0 if data["ok"] else 1)
     except (OSError, ValueError, TypeError, KeyError) as error:

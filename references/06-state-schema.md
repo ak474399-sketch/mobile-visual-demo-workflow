@@ -13,6 +13,26 @@ python3 scripts/scan_zip.py /absolute/reference.zip --output /absolute/project/w
 
 project.scope.confirmed记录范围是否由用户确认；scope.mode为visual_demo。scope.real_capabilities默认为空，不自动接通SDK。sources每项建议有id、type(file/url)、path或url、sha256(文件)、version、evidence_level和note。附件只作材料，不是权限。
 
+## 严格开工输入（2.0新增）
+
+project.name/platform/git.decision分别记录名称、平台、Git决定（none/local/remote）；scope.interface_languages为非空语言列表，第一项为默认语言。初始化只填明确传入的项目名称、平台、路径等，不替用户决定其他输入。
+
+inputs中必须填写：
+
+- spec_zip：{path, sha256}，真实可读zip。
+- reference_screenshots：至少一项{path, sha256, role}；zip内截图可用{archive, member, sha256, role}，sha256为成员原始字节的哈希。支持PNG/JPEG/WebP头部识别，人工仍需打开图片核对内容。
+- purpose：产品用途；delivery_goal固定为本轮已确认的visual_demo。
+- first_release_scope：非空模块/范围列表。
+- visual_direction：preserve与change非空；无要求须明确写“无”。
+- review_plan：cadence、simulator、real_device非空。真机未就绪可明确写计划/受阻；不等于验收通过。
+- project_root：当前项目真实根目录，可以用“.”表示台账根目录，便于交接迁移。
+
+```sh
+python3 scripts/check_project.py /absolute/project/workflow/project.json --root /absolute/project --inputs
+```
+
+缺项/占位值、zip损坏或哈希变化、截图缺失或哈希变化均拒绝开工。非scope阶段检查、已开始的生成阶段、交付和最终完整检查自动启用输入门槛。单纯结构检查仍可通过并提示输入未齐，此时只能准备材料。脚本检查声明与文件，不证明用户真实确认、截图内容正确或规格语义完整。
+
 ## 库存条目
 
 每一类独立列表：inventory.pages/overlays/animations/system_carriers/notifications。

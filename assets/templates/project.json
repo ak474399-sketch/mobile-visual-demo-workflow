@@ -103,5 +103,22 @@
   "builds": [],
   "latest_build_id": null,
   "decisions": [],
-  "validations": []
+  "validations": [],
+  "inputs": {
+    "spec_zip": {},
+    "reference_screenshots": [],
+    "purpose": "",
+    "delivery_goal": "",
+    "first_release_scope": [],
+    "visual_direction": {
+      "preserve": "",
+      "change": ""
+    },
+    "review_plan": {
+      "cadence": "",
+      "simulator": "",
+      "real_device": ""
+    },
+    "project_root": ""
+  }
 }

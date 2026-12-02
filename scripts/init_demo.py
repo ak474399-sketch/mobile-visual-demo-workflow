@@ -12,6 +12,7 @@ def initialize(root, name, platform="android", framework="flutter", application_
     state = json.loads((template / "project.json").read_text(encoding="utf-8"))
     state["project"].update(name=name, platform=platform, framework=framework,
                              test_application_id=application_id)
+    state["inputs"]["project_root"] = str(root)
     writes = {root / "workflow/project.json": json.dumps(state, ensure_ascii=False, indent=2) + "\n"}
     for name in ["PROJECT_HANDOFF.md", "INPUT_BRIEF.md", "INTERACTION_CONTRACT.md",
                  "VISUAL_SPEC.md", "ASSET_REVIEW.md", "MOTION_REVIEW.md", "DELIVERY.md"]:
