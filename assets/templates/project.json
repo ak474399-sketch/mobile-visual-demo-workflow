@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "project": {
+    "name": "",
+    "platform": "android",
+    "framework": "flutter",
+    "test_application_id": null,
+    "git": {
+      "decision": "pending",
+      "remote": null,
+      "visibility": null
+    }
+  },
+  "scope": {
+    "mode": "visual_demo",
+    "interface_languages": [],
+    "reference_strategy": null,
+    "review_cadence": null,
+    "real_capabilities": [],
+    "excluded": [
+      "production access",
+      "real business SDKs unless separately authorized"
+    ],
+    "confirmed": false
+  },
+  "sources": [],
+  "stages": {
+    "scope": {
+      "status": "not_started",
+      "scope": "",
+      "criteria": [],
+      "requires": [],
+      "requires_user_review": true,
+      "approval_id": null
+    },
+    "representative": {
+      "status": "not_started",
+      "scope": "",
+      "criteria": [],
+      "requires": [],
+      "requires_user_review": true,
+      "approval_id": null
+    },
+    "assets": {
+      "status": "not_started",
+      "scope": "",
+      "criteria": [],
+      "requires": [],
+      "requires_user_review": true,
+      "approval_id": null
+    },
+    "primary": {
+      "status": "not_started",
+      "scope": "",
+      "criteria": [],
+      "requires": [],
+      "requires_user_review": false,
+      "approval_id": null
+    },
+    "modules": {
+      "status": "not_started",
+      "scope": "",
+      "criteria": [],
+      "requires": [],
+      "requires_user_review": false,
+      "approval_id": null
+    },
+    "motion": {
+      "status": "not_started",
+      "scope": "",
+      "criteria": [],
+      "requires": [],
+      "requires_user_review": true,
+      "approval_id": null
+    },
+    "candidate": {
+      "status": "not_started",
+      "scope": "",
+      "criteria": [],
+      "requires": [],
+      "requires_user_review": true,
+      "approval_id": null
+    },
+    "handoff": {
+      "status": "not_started",
+      "scope": "",
+      "criteria": [],
+      "requires": [],
+      "requires_user_review": false,
+      "approval_id": null
+    }
+  },
+  "inventory": {
+    "pages": [],
+    "overlays": [],
+    "animations": [],
+    "system_carriers": [],
+    "notifications": []
+  },
+  "assets": [],
+  "artifacts": [],
+  "approvals": [],
+  "builds": [],
+  "latest_build_id": null,
+  "decisions": [],
+  "validations": []
+}

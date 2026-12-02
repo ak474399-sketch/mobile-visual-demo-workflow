@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.DS_Store
+._*
+.env
+.env.*
+*.keystore
+*.jks
+*.apk
+*.aab
+*.ipa
+build/
+.dart_tool/
+node_modules/
+*.zip
