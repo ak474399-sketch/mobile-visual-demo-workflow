@@ -5,22 +5,38 @@ from pathlib import Path
 from common import CheckError, inside, output, read_json, sha256
 from report_progress import CATEGORIES, progress
 from input_checks import check_inputs
+from workflow_rules import check_stages, check_modules, check_source_map, check_final
+from evidence import current_validations
 
 STATES = {"not_started", "in_progress", "ready_for_review", "complete", "approved", "waived", "blocked", "not_applicable"}
 
 
-def check(state, root, stage=None, delivery=False, require_complete=False, inputs=False):
+def check(state, root, stage=None, delivery=False, require_complete=False, inputs=False, final=False, module_id=None, module_gate=None):
     errors, warnings = [], []
+    if not isinstance(state, dict):
+        return {"ok": False, "errors": ["项目台账根节点必须为对象"], "warnings": [], "progress": None}
+    for field in ["project", "scope", "inputs", "stages", "inventory", "source_review"]:
+        if not isinstance(state.get(field, {}), dict):
+            errors.append(field + "必须为对象，不能为null或列表")
+    for field in ["spec_zip", "review_plan", "visual_direction"]:
+        if isinstance(state.get("inputs", {}), dict) and not isinstance(state.get("inputs", {}).get(field, {}), dict):
+            errors.append("inputs." + field + "必须为对象，不能为null或列表")
+    if errors:
+        return {"ok": False, "errors": errors, "warnings": [], "progress": None}
+    delivery = delivery or final
+    require_complete = require_complete or final
     def fail(message):
         errors.append(message)
-    if state.get("schema_version") != 1:
-        fail("schema_version必须为1")
+    if state.get("schema_version") != 2:
+        fail("schema_version必须为2；旧台账先按迁移说明补齐，不自动继承验收")
     if state.get("scope", {}).get("mode") != "visual_demo":
         fail("本skill校验范围仅为visual_demo；真实功能需另行明确实施范围")
     input_errors = check_inputs(state, root)
-    active = any(key != "scope" and row.get("status") not in ["not_started", "not_applicable", "blocked"]
+    module_active = any(g.get("status", "not_started") not in ["not_started", "blocked"]
+                        for m in state.get("modules", []) for g in m.get("gates", {}).values())
+    active = module_active or any(key != "scope" and row.get("status") not in ["not_started", "not_applicable", "blocked"]
                  for key, row in state.get("stages", {}).items())
-    if inputs or delivery or require_complete or active or (stage and stage != "scope"):
+    if inputs or delivery or require_complete or module_id or active or (stage and stage != "scope"):
         errors.extend(input_errors)
     elif input_errors:
         warnings.append("必填输入未齐；仅可盘点补材料，不能开始设计/生成/实现。运行 --inputs 查看缺项")
@@ -109,6 +125,9 @@ def check(state, root, stage=None, delivery=False, require_complete=False, input
             if row.get("app_acceptance") == "approved" and not accepted(row, "app"):
                 fail("App通过缺当前修订/当前包的绑定验收: " + key)
             refs = row.get("evidence", [])
+            for env in row.get("verified_on", []):
+                if not current_validations(state, row, env):
+                    warnings.append("历史/未绑定验证不计当前进度: " + key + ":" + env)
             if row.get("integration") == "done" and not refs:
                 fail("已接入项缺证据引用: " + key)
             if any(ref not in artifacts for ref in refs):
@@ -129,7 +148,11 @@ def check(state, root, stage=None, delivery=False, require_complete=False, input
             fail("阶段验收范围不匹配: " + key)
         if status == "not_applicable" and not row.get("reason", "").strip():
             fail("不适用阶段缺原因: " + key)
-    if (delivery or (stage and stage != "scope")) and not state.get("scope", {}).get("confirmed"):
+    errors.extend(check_stages(state, stage))
+    errors.extend(check_modules(state, module_id, module_gate))
+    if active or delivery or module_id or (stage and stage != "scope") or state.get("scope", {}).get("confirmed"):
+        errors.extend(check_source_map(state, root))
+    if (delivery or active or module_id or (stage and stage != "scope")) and not state.get("scope", {}).get("confirmed"):
         fail("本轮范围尚未确认")
     if state.get("scope", {}).get("confirmed") and stages.get("scope", {}).get("status") not in ["approved", "waived"]:
         fail("范围确认缺scope阶段的通过/授权记录")
@@ -155,6 +178,9 @@ def check(state, root, stage=None, delivery=False, require_complete=False, input
             if build.get("environment") != "test":
                 fail("视觉Demo交付必须标明独立test环境")
             expected = state.get("project", {}).get("test_application_id")
+            platform = state.get("project", {}).get("platform")
+            if platform not in ["android", "ios"] or build.get("platform") != platform:
+                fail("候选须按android/ios分平台建台账并匹配构建platform；both不能作为单一交付身份")
             if not expected or build.get("application_id") != expected:
                 fail("交付包身份与本项目测试包名不一致")
             if build.get("signing") not in ["debug", "test", "simulator"]:
@@ -171,6 +197,8 @@ def check(state, root, stage=None, delivery=False, require_complete=False, input
             for installation in build.get("installations", []):
                 if not artifact or installation.get("installed_sha256") != artifact.get("sha256"):
                     fail("安装哈希与交付包不一致")
+                if installation.get("platform") != build.get("platform") or installation.get("environment") not in ["emulator", "device"]:
+                    fail("安装记录缺匹配平台或模拟器/真机类别")
                 if installation.get("application_id") != expected or installation.get("version") != build.get("version"):
                     fail("设备回读身份/版本与候选不一致")
                 if not installation.get("device_id") or installation.get("evidence") not in artifacts:
@@ -180,6 +208,9 @@ def check(state, root, stage=None, delivery=False, require_complete=False, input
         for name in ["PROJECT_HANDOFF.md", "docs/DELIVERY.md"]:
             if not (Path(root) / name).is_file():
                 fail("交付缺说明文件: " + name)
+    if final:
+        errors.extend(check_stages(state, "handoff"))
+        errors.extend(check_final(state))
     data = progress(state)
     remaining = [key for row in data["categories"].values() for key in row["remaining_ids"]]
     if require_complete and not state.get("inventory", {}).get("pages"):
@@ -200,11 +231,16 @@ def main():
     parser.add_argument("--inputs", action="store_true", help="严格检查开工必填输入")
     parser.add_argument("--delivery", action="store_true")
     parser.add_argument("--require-complete", action="store_true")
+    parser.add_argument("--module-id")
+    parser.add_argument("--module-gate", choices=["preview", "icons", "recomposition", "native", "module"])
+    parser.add_argument("--final", action="store_true", help="最终验收：含当前设计/模块/设备/回归与用户确认，不允许用候选检查代替")
     parser.add_argument("--output")
     args = parser.parse_args()
+    if bool(args.module_id) != bool(args.module_gate):
+        parser.error("--module-id与--module-gate必须同时提供")
     root = args.root or Path(args.project).resolve().parent.parent
     try:
-        data = check(read_json(args.project), root, args.stage, args.delivery, args.require_complete, args.inputs)
+        data = check(read_json(args.project), root, args.stage, args.delivery, args.require_complete, args.inputs, args.final, args.module_id, args.module_gate)
         output(data, args.output)
         raise SystemExit(0 if data["ok"] else 1)
     except (OSError, ValueError, TypeError, KeyError) as error:

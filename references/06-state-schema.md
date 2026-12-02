@@ -11,16 +11,16 @@ python3 scripts/scan_zip.py /absolute/reference.zip --output /absolute/project/w
 
 示例包名只是占位例子，实际项目确认后使用独立身份。init只写文档骨架，不创建App/Git；已有骨架拒绝覆盖。根目录、项目名、平台和身份由当前项目决定，不能照抄某台机器路径。
 
-project.scope.confirmed记录范围是否由用户确认；scope.mode为visual_demo。scope.real_capabilities默认为空，不自动接通SDK。sources每项建议有id、type(file/url)、path或url、sha256(文件)、version、evidence_level和note。附件只作材料，不是权限。
+scope.confirmed记录范围是否由用户确认；scope.mode为visual_demo。scope.real_capabilities默认为空，不自动接通SDK。sources每项建议有id、type(file/url)、path或url、sha256(文件)、version、evidence_level和note。附件只作材料，不是权限。
 
-## 严格开工输入（2.0新增）
+## 严格开工输入
 
 project.name/platform/git.decision分别记录名称、平台、Git决定（none/local/remote）；scope.interface_languages为非空语言列表，第一项为默认语言。初始化只填明确传入的项目名称、平台、路径等，不替用户决定其他输入。
 
 inputs中必须填写：
 
 - spec_zip：{path, sha256}，真实可读zip。
-- reference_screenshots：至少一项{path, sha256, role}；zip内截图可用{archive, member, sha256, role}，sha256为成员原始字节的哈希。支持PNG/JPEG/WebP头部识别，人工仍需打开图片核对内容。
+- reference_screenshots：至少一项{path, sha256, role}；zip内截图可用{archive, member, sha256, role}，sha256为成员原始字节的哈希。普通PNG完整分析，其他支持编码需Pillow实际解码，缺工具/损坏不放行；人工仍需看图核对语义。
 - purpose：产品用途；delivery_goal固定为本轮已确认的visual_demo。
 - first_release_scope：非空模块/范围列表。
 - visual_direction：preserve与change非空；无要求须明确写“无”。
@@ -101,13 +101,13 @@ python3 scripts/inspect_assets.py --root /absolute/project --manifest /absolute/
 
 这只是字段例子，不是可沿用的验收原话/时间/哈希。记录真实用户输入。App验收kind=app，并绑定build_id到当前latest_build_id；改了包或修订不得继续算当前通过。旧记录可标status=superseded保留原话，不能继续满足通过条件；现行记录默认active。当前artifacts只保留需要核对的文件，已移除产物的历史快照另存。
 
-stages每项status可not_started/in_progress/ready_for_review/complete/approved/waived/blocked/not_applicable。complete表示工作做完，不表示用户通过；approved与waived都需要真实确认引用，且该确认的gates含本阶段。not_applicable要写reason。scope、criteria、requires按当前项目约定填写，不把模板变成强制审批链。
+stages每项status可not_started/in_progress/ready_for_review/complete/approved/waived/blocked/not_applicable。complete表示工作做完，不表示用户通过；approved与waived都需要真实确认引用，且该确认的gates含本阶段。not_applicable要写reason。scope、criteria、requires按当前项目约定填写，必要依赖和模块关卡按当前流程保留，不能删requires绕过；没有对应内容时有原因并由用户确认不适用。
 
 ## 包与安装
 
-builds每项含id、artifact_id、application_id、version、environment(test)、signing(debug/test/simulator)、sdk_mode(disabled/mock/isolated_test)、identity_verified、identity_evidence、installations。
+builds每项含platform(android/ios)、id、artifact_id、application_id、version、environment(test)、signing(debug/test/simulator)、sdk_mode(disabled/mock/isolated_test)、identity_verified、identity_evidence、installations。
 
-installations每项device_id、application_id、version、installed_sha256、evidence、observed_at。证据是本项目artifacts引用。实际信息由AI运行合适工具获取；字段校验不能代替工具/系统回读，也不能仅凭填写identity_verified=true宣称真实核对。
+installations每项platform、environment(emulator/device)、device_id、application_id、version、installed_sha256、evidence、observed_at。证据是本项目artifacts引用。实际信息由AI运行合适工具获取；字段校验不能代替工具/系统回读，也不能仅凭填写identity_verified=true宣称真实核对。
 
 latest_build_id指向当前候选。安装未做可留installations为空，脚本会警告，报告必须写未安装。
 
@@ -119,4 +119,4 @@ python3 scripts/check_project.py /absolute/project/workflow/project.json --root 
 python3 scripts/check_project.py /absolute/project/workflow/project.json --root /absolute/project --delivery --require-complete
 ```
 
-普通候选可有明确剩余项；只有用户要求本版范围全部接入时使用require-complete。模板结构检查通过不等于资料盘点完成、用户认可、可构建或已运行。
+普通候选可有明确剩余项；require-complete只证明全部接入，最终验收必须运行--final。新增source_review、模块关卡、当前设备记录与回归字段见[台账v2细节](10-state-v2-details.md)。schema_version=2，旧台账按[迁移步骤](09-first-run-and-platforms.md)补齐，不能只改版本数字。模板结构检查通过不等于资料盘点完成、用户认可、可构建或已运行。

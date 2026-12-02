@@ -82,7 +82,7 @@ class WorkflowTests(unittest.TestCase):
         state["approvals"].append({"id": "scope-ok", "kind": "gate", "scope": "demo only",
             "user_quote": "合成测试确认，仅用于单元测试", "at": "2000-01-01", "gates": ["scope"],
             "artifacts": [{"id": artifact["id"], "sha256": artifact["sha256"]}]})
-        state["stages"]["scope"].update(status="approved", approval_id="scope-ok")
+        state["stages"]["scope"].update(status="approved", approval_id="scope-ok", scope="Synthetic scope", criteria=["Synthetic confirmation"])
 
     def fill_inputs(self, state):
         png(self.root / "reference.png", 1, 1, [20, 80, 200, 255])
@@ -98,6 +98,23 @@ class WorkflowTests(unittest.TestCase):
             "visual_direction": {"preserve": "hierarchy", "change": "palette"},
             "review_plan": {"cadence": "per module", "simulator": "planned", "real_device": "not available; pending device"},
             "project_root": "."}
+
+    def fill_mapping(self, state):
+        import hashlib
+        with zipfile.ZipFile(self.root / "spec.zip") as archive:
+            files = [{"member": n, "sha256": hashlib.sha256(archive.read(n)).hexdigest(), "role": "requirements" if n.endswith(".md") else "reference", "reason": "Synthetic fixture", "reviewed": True} for n in archive.namelist()]
+        if not any(a.get("id") == "scope" for a in state["artifacts"]):
+            self.artifact(state, "scope", "scope.md")
+        a = next(a for a in state["artifacts"] if a["id"] == "scope")
+        units = []
+        for cat, rows in state["inventory"].items():
+            for row in rows:
+                units.append({"id": "S-" + row["id"], "member": "spec.md", "locator": "Synthetic section " + row["id"], "category": cat, "target": row["id"]})
+        if not units:
+            state["inventory"]["pages"] = [item()]
+            units = [{"id": "S-P01", "member": "spec.md", "locator": "Synthetic home", "category": "pages", "target": "P01"}]
+        state["source_review"] = {"zip_sha256": sha256(self.root / "spec.zip"), "complete": True, "files": files, "units": units, "approval_id": "source-ok"}
+        state["approvals"].append({"id": "source-ok", "kind": "gate", "scope": "Synthetic source review", "user_quote": "Synthetic only", "at": "2000-01-01", "gates": ["source_review"], "artifacts": [{"id": a["id"], "sha256": a["sha256"]}]})
 
     def test_strict_inputs_block_missing_zip_or_screenshot(self):
         state = base_state(); self.fill_inputs(state)
@@ -211,6 +228,7 @@ class WorkflowTests(unittest.TestCase):
         state = base_state(); page = item(); page.update(states=["state"] * 100, frames=500, integration="done")
         excluded = item("P02"); excluded.update(in_scope=False, exclusion_reason="out of scope", integration="not_started")
         state["inventory"]["pages"] = [page, excluded]
+        state["source_review"]["units"] = [{"id": "S1", "category": "pages", "target": "P01"}, {"id": "S2", "category": "pages", "target": "P02"}]
         row = progress(state)["categories"]["pages"]
         self.assertEqual((row["source_total"], row["in_scope"], row["integrated"], row["excluded"]), (2, 1, 1, 1))
 
@@ -240,6 +258,7 @@ class WorkflowTests(unittest.TestCase):
     def test_app_approval_needs_current_build_and_completed_integration(self):
         state = base_state(); artifact = self.artifact(state); page = item()
         page.update(app_acceptance="approved", integration="done", evidence=["art"])
+        state["modules"] = [{"id": "home", "revision": 1, "targets": ["P01"], "gates": {}}]
         state["inventory"]["pages"] = [page]
         state["approvals"] = [{"id": "app-ok", "kind": "app", "scope": "P01", "at": "2000-01-01",
             "user_quote": "synthetic", "targets": [{"id": "P01", "revision": 1}],
@@ -268,12 +287,12 @@ class WorkflowTests(unittest.TestCase):
 
     def test_delivery_identity_installation_and_hash_guards(self):
         initialize(self.root, "Metadata test")
-        state = base_state();self.confirm_scope(state);self.fill_inputs(state)
+        state = base_state();self.confirm_scope(state);self.fill_inputs(state);self.fill_mapping(state)
         artifact = self.artifact(state, "package", "candidate.bin", b"synthetic, not an actual APK")
         state["project"]["test_application_id"] = "dev.example.test"
         state["latest_build_id"] = "b1"
         build = {"id": "b1", "artifact_id": "package", "application_id": "dev.example.test", "version": "1+1",
-                 "environment": "test", "signing": "debug", "sdk_mode": "disabled", "identity_verified": True,
+                 "environment": "test", "platform": "android", "signing": "debug", "sdk_mode": "disabled", "identity_verified": True,
                  "identity_evidence": "scope", "installations": []}
         state["builds"] = [build]
         self.assertTrue(check(state, self.root, delivery=True)["ok"])

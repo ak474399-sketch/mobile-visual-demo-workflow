@@ -27,7 +27,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="mobile-demo-skill-") as directory:
         base = Path(directory)
         project = base / "demo"
-        run("init_demo.py", "--root", project, "--name", "Synthetic album demo", "--application-id", "dev.example.demo")
+        run("init_demo.py", "--root", project, "--name", "Synthetic album demo", "--platform", "android", "--application-id", "dev.example.demo")
         source = base / "reference.zip"
         with zipfile.ZipFile(source, "w") as archive:
             archive.writestr("spec.md", "Synthetic fixture only: P01 home, P02 album, O01 delete, A01 process. X01 system widget excluded.")
@@ -49,6 +49,7 @@ def main():
         state["inventory"]["animations"] = [item("A01")]
         excluded = item("X01");excluded.update(in_scope=False, exclusion_reason="visual demo only")
         state["inventory"]["system_carriers"] = [excluded]
+        state["source_review"]["units"] = [{"id": "S-" + row["id"], "category": cat, "target": row["id"]} for cat, rows in state["inventory"].items() for row in rows]
         state_path.write_text(json.dumps(state))
         run("check_project.py", state_path, "--root", project, "--inputs", expect=1)
         state["project"]["git"]["decision"] = "none"
@@ -69,7 +70,7 @@ def main():
         assert data["categories"]["pages"]["source_total"] == 2
         assert data["categories"]["system_carriers"]["excluded"] == 1
         assert data["categories"]["pages"]["integrated"] == 0
-        run("init_demo.py", "--root", project, "--name", "Overwrite", expect=1)
+        run("init_demo.py", "--root", project, "--name", "Overwrite", "--platform", "android", expect=1)
     print(json.dumps({"fixture_cli_sequence": "passed", "scripts_exercised": 5,
         "scope": "synthetic files only", "real_app_build": False, "device_test": False,
         "real_user_acceptance": False, "external_network": False}, ensure_ascii=False))

@@ -6,16 +6,17 @@ from pathlib import Path
 from common import CheckError, output
 
 
-def initialize(root, name, platform="android", framework="flutter", application_id=None):
+def initialize(root, name, platform=None, framework="flutter", application_id=None):
     root = Path(root).resolve()
     template = Path(__file__).resolve().parent.parent / "assets" / "templates"
     state = json.loads((template / "project.json").read_text(encoding="utf-8"))
     state["project"].update(name=name, platform=platform, framework=framework,
                              test_application_id=application_id)
-    state["inputs"]["project_root"] = str(root)
+    state["inputs"]["project_root"] = "."
     writes = {root / "workflow/project.json": json.dumps(state, ensure_ascii=False, indent=2) + "\n"}
     for name in ["PROJECT_HANDOFF.md", "INPUT_BRIEF.md", "INTERACTION_CONTRACT.md",
-                 "VISUAL_SPEC.md", "ASSET_REVIEW.md", "MOTION_REVIEW.md", "DELIVERY.md"]:
+                 "VISUAL_SPEC.md", "ASSET_REVIEW.md", "MOTION_REVIEW.md", "DELIVERY.md",
+                 "DEPENDENCY_CHECK.md", "SOURCE_MAP.md"]:
         target = root / name if name == "PROJECT_HANDOFF.md" else root / "docs" / name
         writes[target] = (template / name).read_text(encoding="utf-8")
     existing = [str(path) for path in writes if path.exists()]
@@ -32,7 +33,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", required=True)
     parser.add_argument("--name", required=True)
-    parser.add_argument("--platform", default="android", choices=["android", "ios", "both"])
+    parser.add_argument("--platform", required=True, choices=["android", "ios", "both"])
     parser.add_argument("--framework", default="flutter")
     parser.add_argument("--application-id")
     args = parser.parse_args()

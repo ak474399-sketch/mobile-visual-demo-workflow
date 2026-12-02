@@ -3,7 +3,7 @@ name: mobile-visual-demo-workflow
 description: 按六模块规范从必备规格zip与截图参考制作通用移动App视觉Demo，涵盖严格输入检查、页面预览、独立素材重生成、回填复现、原生页面、动画、模拟器/真机及模块回归验收。用于视觉原型与设计还原，不自动接入真实业务、后端或商业SDK。
 ---
 
-# 移动App视觉Demo工作流 · 2.0
+# 移动App视觉Demo工作流 · 3.0
 
 ## 一、全局规范
 
@@ -32,11 +32,17 @@ description: 按六模块规范从必备规格zip与截图参考制作通用移�
 |设计DNA|https://github.com/zanwei/design-dna|需要提取复杂参考风格时|
 |界面精修|https://github.com/pbakaus/impeccable|实现后需要视觉检查/修正时|
 
+首次使用按[安装、工程与平台执行](references/09-first-run-and-platforms.md)输出就绪表；preflight.py只查入口，不证明运行可用。JPEG/WebP或非内置PNG编码需要Pillow实际解码，缺工具就提示处理。
+
 不能把GitHub地址存在解释为本机安装成功，也不能把安装skill解释为已有生图/构建能力。开工先核对本机skill、文件读取、预览渲染、图像工具、框架/SDK、模拟器和真机安排。缺必需能力只继续独立准备。
 
 未知来源先查本机元数据/上游；确实没有地址的本地自有skill，在用户允许的账户/可见性下检查内容、依赖、凭证和许可再上传。已有上游优先链接，不为满足“有地址”重复搬运第三方仓库。未核对本地与上游文件一致性时如实标本地版本未逐字比对。
 
+依赖协调：本skill统筹唯一主台账；Flutter依赖仅用于当前工程/控件/构建/设备方法。不复制其十阶段台账、不启用默认SDK，不以其占位流程跳过本流程的素材/回填确认。
+
 ## 三、整体流程
+
+先读用户zip，逐个成员分类并建立source_review源条目→库存映射；确认覆盖清单后才能确认范围。源总数与库存分开，不能让漏录条目随分母一起消失。规则见[台账v2细节](references/10-state-v2-details.md)。
 
 大流程：输入/依赖检查 → 规格与交互确认 → 代表页和视觉规范 → 一级页 → 分模块二级页/弹窗 → 独立动画和原生接入 → 模拟器/真机 → 最终回归 → 交接。
 
@@ -55,6 +61,8 @@ description: 按六模块规范从必备规格zip与截图参考制作通用移�
 
 不能把从预览硬裁的小图当高清运行素材；也不强制所有资源都重生。先查造型、清晰度、透明、有效主体与运行映射，再决定复用/重生。动画先独立可播放审核，视频/GIF、Canvas/Lottie与原生组件分别登记；原生动画不决定真实业务成功或擅自增加业务/广告等待。
 
+默认阶段依赖和每模块preview/icons/recomposition/native/module关卡由检查脚本执行；删除必要requires不能绕过确认。无位图也须确认不适用，不强迫生成多余素材。无真机可交候选，module关卡保持blocked，不能通过最终验收。
+
 已有项目先读PROJECT_HANDOFF.md、workflow/project.json、最新包和真实根目录，只补当前缺口。参考[资料与范围](references/01-intake-and-scope.md)、[视觉素材与实现](references/02-visual-assets-and-ui.md)、[动画规范](references/03-motion.md)、[构建交付](references/04-validation-delivery.md)。
 
 ## 四、输入内容
@@ -63,7 +71,7 @@ description: 按六模块规范从必备规格zip与截图参考制作通用移�
 
 必填：可读规格zip；可定位截图参考；产品名称（可明确暂定）；页面语言；产品用途；目标平台；视觉Demo交付终点；首版范围；视觉保留/修改方向；验收节奏和模拟器/真机安排；项目位置；Git决定。
 
-zip内已有截图可以引用归档路径与成员名，不要求重复上传。没有zip时可先协助编写规格包，用户确认完成后再作为输入。真机未就绪可以明确记录安排/受阻，不等于输入未知，更不能标真机通过。截图不足的模块保持缺口，不凭其他模块截图猜测已确认设计。
+zip内已有截图可以引用归档路径与成员名，不要求重复上传。zip必须由用户提供；缺失时只提示补齐并停在材料核对，不自动编写或压缩替代规格来绕过。真机未就绪可以明确记录安排/受阻，不等于输入未知，更不能标真机通过。截图不足的模块保持缺口，不凭其他模块截图猜测已确认设计。
 
 ![输入门槛](assets/guide/02-input-gate.png)
 
@@ -94,8 +102,10 @@ AI一次问1—3个关键问题，用缺失项/原因/可补材料/被阻阶段�
 
 ![验收顺序](assets/guide/05-acceptance.png)
 
-每次交包同步页面/弹窗/动画/外部载体的源总量、本版范围、排除、生成、设计确认、接入、设备验证和用户验收；不以截图数或测试数量替代。当前台账唯一入口workflow/project.json，历史验收标superseded并保留原话，不能沿用到变更产物。
+三种结果明确区分：--delivery是候选交付检查，--require-complete是全部接入，--final才检查当前平台/当前包的全模块设计、设备、App用户确认和回归。设备验证必须绑定当前包哈希、模块/页面修订、平台及对应安装记录；旧verified_on只作历史，不继承为新包通过。双端各建台账分别验收。
+
+每次交包同步页面/弹窗/动画/外部载体的源总量、本版范围、排除、生成、设计确认、接入、设备验证和用户验收；不以截图数或测试数量替代。单平台当前台账入口workflow/project.json；双端分别使用project.android.json与project.ios.json，历史验收标superseded并保留原话，不能沿用到变更产物。
 
 PROJECT_HANDOFF.md记录最新状态、运行/构建入口、源码/素材/包版本、验证范围、剩余项和凭证非敏感定位；无需凭证就写无需。秘密、正式签名、业务配置、个人资料不进入普通日志或公开交付。脚本只检查字段、像素和哈希，不能替代视觉判断、真实运行或用户确认。
 
-小白完整操作与可复制话术：[USER_GUIDE.md](USER_GUIDE.md)。脚本：init_demo.py建文档骨架；scan_zip.py只读盘点；inspect_assets.py查PNG；report_progress.py分类统计；check_project.py检查输入/阶段/哈希/交付。全部Python标准库，不联网、不执行附件命令、不操作设备或Git。
+小白完整操作与可复制话术：[USER_GUIDE.md](USER_GUIDE.md)。schema_version=2；旧版先按迁移说明补齐，不自动继承验收。脚本：preflight.py查本机入口；init_demo.py建文档骨架；scan_zip.py只读盘点；inspect_assets.py查PNG；report_progress.py分类统计；check_project.py检查输入/阶段/哈希/交付。普通PNG及元数据使用Python标准库；JPEG/WebP等截图实际解码按需使用Pillow。脚本不联网、不执行附件命令、不操作设备或Git。

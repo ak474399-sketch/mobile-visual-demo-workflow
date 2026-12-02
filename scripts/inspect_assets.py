@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """只读PNG结构、Alpha和主体像素检查；支持非交错8位PNG，不修改图片。"""
 import argparse
+import hashlib
 import struct
 import zlib
 from pathlib import Path
@@ -16,7 +17,10 @@ def paeth(a, b, c):
 
 
 def inspect_png(path, max_pixels=40000000):
-    raw = Path(path).read_bytes()
+    return inspect_png_bytes(Path(path).read_bytes(), max_pixels)
+
+
+def inspect_png_bytes(raw, max_pixels=40000000):
     if not raw.startswith(SIGNATURE):
         raise CheckError("不是PNG文件")
     offset, header, chunks, transparency, ended = 8, None, [], None, False
@@ -50,7 +54,7 @@ def inspect_png(path, max_pixels=40000000):
     if width < 1 or height < 1 or width * height > max_pixels:
         raise CheckError("PNG尺寸无效或超出本次检查像素预算")
     result = {"width": width, "height": height, "bit_depth": depth, "color_type": color,
-              "sha256": sha256(path), "analysis": "unsupported"}
+              "sha256": hashlib.sha256(raw).hexdigest(), "analysis": "unsupported"}
     channels = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}.get(color)
     if depth != 8 or interlace != 0 or not channels or compression != 0 or filtering != 0:
         result["reason"] = "只分析非交错8位PNG；不推定未知编码没有透明"
